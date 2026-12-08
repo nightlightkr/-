@@ -13,9 +13,9 @@
    설정 — 여기만 고치면 됩니다
    ========================================================= */
 window.SCHEDULE_CONFIG = {
-  // 구글 시트 [파일 → 공유 → 웹에 게시 → CSV]로 받은 주소를 따옴표 안에 붙여 넣으세요.
-  // 비워 두면 예시 일정이 보여요.
-  SHEET_CSV_URL: "file:///C:/users/ycu12/appdata/local/temp/$$$838c.html",
+  // 구글 시트 주소를 따옴표 안에 붙여 넣으세요. 비워 두면 예시 일정이 보여요.
+  // 공유 링크(링크가 있는 모든 사용자·뷰어)나 [파일 → 공유 → 웹에 게시 → CSV] 주소 둘 다 돼요.
+  SHEET_CSV_URL: "https://docs.google.com/spreadsheets/d/1KftIXbBE1xduB-PTdm5ObpfsI2ISXm3NFSF2Z5EKF-0/edit?usp=sharing",
 
   STREAMER: "서여은",
 
@@ -512,6 +512,15 @@ function safeUrl(s){
   try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (e) { return ''; }
 }
 
+// 구글 시트 편집·공유 링크(.../d/<ID>/edit...)를 넣어도 CSV로 읽을 수 있게 바꿔 준다.
+// '웹에 게시' 링크(.../d/e/2PACX.../pub?output=csv)나 이미 CSV인 주소는 그대로 쓴다.
+function toCsvUrl(u){
+  const mt = u.match(/docs\.google\.com\/spreadsheets\/d\/([A-Za-z0-9_-]+)/);
+  if (!mt || mt[1] === 'e' || /output=csv|out:csv|format=csv/.test(u)) return u;
+  const gid = (u.match(/[#&?]gid=(\d+)/) || [])[1];
+  return `https://docs.google.com/spreadsheets/d/${mt[1]}/gviz/tq?tqx=out:csv&headers=1${gid ? '&gid=' + gid : ''}`;
+}
+
 let uid = 0;
 function makeEvent(y, m, d, startText, endText, title, catText, memo, link){
   const start = parseTime(startText), end = parseTime(endText);
@@ -834,7 +843,7 @@ try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pain
 
 /* ---------- loading ---------- */
 async function load(){
-  const url = String(CONFIG.SHEET_CSV_URL || '').trim();
+  const url = toCsvUrl(String(CONFIG.SHEET_CSV_URL || '').trim());
   if (!url){
     setEvents(sampleEvents()); mode = 'demo';
     setStatus('demo', ['지금은 예시 일정이 보이고 있어요. 파일 맨 위 설정의 ', h('code', null, 'SHEET_CSV_URL'), '에 구글 시트 주소를 넣으면 실제 일정으로 바뀌어요.']);
